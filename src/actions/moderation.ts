@@ -5,12 +5,14 @@ import { timingSafeEqual } from "node:crypto";
 import { count, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 
 import { db } from "@/db";
 import { story, user as userTable } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { ROLES, type Role } from "@/lib/constants";
 import { getActionUser, isAdmin, isModerator, refreshSessionCache } from "@/lib/session";
+import { removeUnusedUploads } from "@/lib/storage";
 import {
   moderationInputSchema,
   profileInputSchema,
@@ -135,16 +137,21 @@ export async function updateProfile(input: {
     return { ok: false, error: "Check your details.", fieldErrors: zodFieldErrors(parsed.error) };
   }
 
+  const image = parsed.data.image ?? null;
   await auth.api.updateUser({
     headers: await headers(),
     body: {
       name: parsed.data.name,
       bio: parsed.data.bio ?? undefined,
-      image: parsed.data.image ?? null,
+      image,
     },
   });
 
   updateTag(`user:${user.id}`);
   updateTag("stories");
+
+  // A replaced or removed profile photo is deleted from storage.
+  const previous = user.image;
+  if (previous && previous !== image) after(() => removeUnusedUploads([previous], user.id));
   return { ok: true };
 }

@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 
 import { db } from "@/db";
 import { story, storyMedia, storyTranslation, type AiReview } from "@/db/schema";
@@ -10,6 +11,7 @@ import { generateInsights, isAiConfigured, reviewStory } from "@/lib/ai";
 import { consumeAiQuota, subjectFor } from "@/lib/ai/quota";
 import { sanitizeStoryHtml } from "@/lib/sanitize";
 import { getActionUser, isModerator } from "@/lib/session";
+import { removeUnusedUploads } from "@/lib/storage";
 import {
   countWords,
   htmlToText,
@@ -60,12 +62,30 @@ export async function saveStory(input: StoryInput, storyId?: string): Promise<Sa
   }
 
   let existing:
-    | { id: string; slug: string; status: string; authorId: string; publishedAt: Date | null; summary: string | null }
+    | {
+        id: string;
+        slug: string;
+        status: string;
+        authorId: string;
+        publishedAt: Date | null;
+        summary: string | null;
+        coverImageUrl: string | null;
+        media: { url: string }[];
+      }
     | undefined;
   if (storyId) {
     existing = await db.query.story.findFirst({
       where: eq(story.id, storyId),
-      columns: { id: true, slug: true, status: true, authorId: true, publishedAt: true, summary: true },
+      columns: {
+        id: true,
+        slug: true,
+        status: true,
+        authorId: true,
+        publishedAt: true,
+        summary: true,
+        coverImageUrl: true,
+      },
+      with: { media: { columns: { url: true } } },
     });
     if (!existing) return { ok: false, error: "That story no longer exists." };
     if (existing.authorId !== user.id && !isModerator(user)) {
@@ -203,6 +223,16 @@ export async function saveStory(input: StoryInput, storyId?: string): Promise<Sa
 
   invalidateStory(saved.id, saved.slug, existing?.authorId ?? user.id);
 
+  if (existing) {
+    // Photos and recordings taken out of the story are deleted from storage.
+    const kept = new Set([coverImageUrl, ...media.map((m) => m.url)]);
+    const dropped = [existing.coverImageUrl, ...existing.media.map((m) => m.url)].filter(
+      (url) => url && !kept.has(url),
+    );
+    const ownerId = existing.authorId;
+    if (dropped.length > 0) after(() => removeUnusedUploads(dropped, ownerId));
+  }
+
   return { ok: true, data: { id: saved.id, slug: saved.slug, status, message } };
 }
 
@@ -212,7 +242,8 @@ export async function deleteStory(storyId: string): Promise<ActionResult> {
 
   const existing = await db.query.story.findFirst({
     where: eq(story.id, storyId),
-    columns: { id: true, slug: true, authorId: true },
+    columns: { id: true, slug: true, authorId: true, coverImageUrl: true },
+    with: { media: { columns: { url: true } } },
   });
   if (!existing) return { ok: false, error: "That story no longer exists." };
   if (existing.authorId !== user.id && !isModerator(user)) {
@@ -221,5 +252,9 @@ export async function deleteStory(storyId: string): Promise<ActionResult> {
 
   await db.delete(story).where(eq(story.id, storyId));
   invalidateStory(existing.id, existing.slug, existing.authorId);
+
+  // The story's photos and recordings go with it.
+  const files = [existing.coverImageUrl, ...existing.media.map((m) => m.url)];
+  after(() => removeUnusedUploads(files, existing.authorId));
   return { ok: true };
 }

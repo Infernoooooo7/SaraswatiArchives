@@ -4,7 +4,7 @@ A community archive of India's living heritage: folk tales, songs, dances,
 festivals, rituals, crafts and food, told by the people who carry them, with
 their photographs and recordings, and readable in any Indian language.
 
-**Live:** _added after deployment_
+**Live:** https://saraswati-archives.vercel.app
 
 ## What you can do
 
@@ -116,8 +116,12 @@ runs against a local database and cleans up after itself.
 5. **Admin.** Sign up on the live site, then open
    `/admin/claim?token=<ADMIN_BOOTSTRAP_TOKEN>`.
 
-`vercel.json` schedules a daily housekeeping call that also keeps free-tier
-databases from pausing.
+`vercel.json` schedules a daily housekeeping call that keeps free-tier
+databases from pausing, prunes old AI usage rows and deletes uploads that never
+made it into a saved story (after a 14-day grace period, since an unsaved
+draft in the browser can still point at them). Files are also removed as soon
+as their story is deleted or they are taken out of a story or profile, but only
+files in the uploader's own folder that nothing else still uses.
 
 ## Project layout
 

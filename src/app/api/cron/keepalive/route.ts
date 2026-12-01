@@ -3,12 +3,14 @@ import { NextResponse } from "next/server";
 
 import { db } from "@/db";
 import { pruneAiUsage } from "@/lib/ai/quota";
+import { sweepAbandonedUploads } from "@/lib/storage";
 
 /**
  * Daily housekeeping, scheduled in vercel.json (Vercel Schedules, path
  * target). Touches the database so a free-tier Postgres doesn't pause for
- * inactivity, and prunes old AI usage rows. The route is public, so it only
- * runs for requests carrying CRON_SECRET.
+ * inactivity, prunes old AI usage rows and deletes uploads that never made it
+ * into a saved story. The route is public, so it only runs for requests
+ * carrying CRON_SECRET.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -18,5 +20,14 @@ export async function GET(request: Request) {
 
   await db.execute(sql`select 1`);
   await pruneAiUsage();
-  return NextResponse.json({ ok: true, at: new Date().toISOString() });
+
+  let uploads: { checked: number; deleted: number } | { error: string };
+  try {
+    uploads = await sweepAbandonedUploads();
+  } catch (error) {
+    console.error("Upload sweep failed", error);
+    uploads = { error: "sweep failed" };
+  }
+
+  return NextResponse.json({ ok: true, uploads, at: new Date().toISOString() });
 }

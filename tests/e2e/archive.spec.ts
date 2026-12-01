@@ -21,6 +21,14 @@ async function signUp(page: Page, name: string, email: string) {
   await expect(page.getByRole("button", { name: "Your account" })).toBeVisible();
 }
 
+async function signIn(page: Page, email: string) {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("correct-horse-battery");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: "Your account" })).toBeVisible();
+}
+
 async function chooseOption(page: Page, label: string, option: string) {
   await page.getByLabel(label).click();
   const item = page.getByRole("option", { name: option, exact: true });
@@ -189,5 +197,30 @@ test.describe.serial("a contributor's journey", () => {
     // And it is now public.
     await page.goto("/explore?q=" + encodeURIComponent(flaggedTitle));
     await expect(page.getByRole("link", { name: flaggedTitle })).toBeVisible();
+  });
+
+  test("deletes the story, and its cover photo goes with it", async ({ page, request }) => {
+    await signIn(page, email);
+    await page.goto(`${storyUrl}/edit`);
+    await page.waitForLoadState("networkidle");
+
+    // next/image wraps the upload's own URL; unwrap it.
+    const src = (await page.getByAltText("Cover").getAttribute("src")) ?? "";
+    const coverUrl = src.startsWith("/_next/image")
+      ? new URL(src, "http://localhost").searchParams.get("url")
+      : src;
+    expect(coverUrl).toMatch(/^\/uploads\//);
+    expect((await request.get(coverUrl!)).status()).toBe(200);
+
+    await page.getByRole("button", { name: "Delete story" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete story" }).click();
+    await page.waitForURL(/\/me\/stories/);
+    await expect(page.getByRole("link", { name: title })).toHaveCount(0);
+
+    // The file is removed after the response is sent.
+    await expect.poll(async () => (await request.get(coverUrl!)).status()).toBe(404);
+
+    await page.goto("/explore?q=" + encodeURIComponent(title));
+    await expect(page.getByRole("link", { name: title })).toHaveCount(0);
   });
 });

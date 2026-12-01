@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isAllowedMediaUrl } from "@/lib/media-url";
+import { isAllowedMediaUrl, ownedUploadUrls } from "@/lib/media-url";
 import { sanitizeStoryHtml, textToHtml } from "@/lib/sanitize";
 import { storyInputSchema } from "@/lib/validation";
 
@@ -45,6 +45,54 @@ describe("isAllowedMediaUrl", () => {
     expect(isAllowedMediaUrl("javascript:alert(1)")).toBe(false);
     expect(isAllowedMediaUrl("/uploads/../../etc/passwd")).toBe(false);
     expect(isAllowedMediaUrl("/api/auth/sign-out")).toBe(false);
+  });
+});
+
+describe("ownedUploadUrls", () => {
+  const blob = "https://abc123.public.blob.vercel-storage.com";
+
+  it("keeps only files in the owner's own folders, once each", () => {
+    expect(
+      ownedUploadUrls(
+        [
+          `${blob}/stories/alice/song-x1y2.mp3`,
+          `${blob}/stories/alice/song-x1y2.mp3`,
+          `${blob}/avatars/alice/me-k3.png`,
+          "/uploads/alice/170000-abc.png",
+          null,
+          undefined,
+        ],
+        "alice",
+      ),
+    ).toEqual([
+      `${blob}/stories/alice/song-x1y2.mp3`,
+      `${blob}/avatars/alice/me-k3.png`,
+      "/uploads/alice/170000-abc.png",
+    ]);
+  });
+
+  it("never returns someone else's file or anything outside the upload folders", () => {
+    expect(
+      ownedUploadUrls(
+        [
+          `${blob}/stories/bob/cover.png`,
+          `${blob}/stories/alice-evil/cover.png`,
+          `${blob}/other/alice/cover.png`,
+          `${blob}/stories/alice/nested/cover.png`,
+          `${blob}/stories/alice/`,
+          `${blob}/stories/alice/cover.png?download=1`,
+          `${blob}/stories/alice%2Fcover.png`,
+          `${blob}/stories/bob%2F..%2Falice/cover.png`,
+          `${blob}/stories/bob/../alice/cover.png`,
+          "https://evil.example.com/stories/alice/cover.png",
+          "/uploads/bob/170000-abc.png",
+          "/uploads/alice/../bob/x.png",
+          "/uploads/alice/sub/x.png",
+        ],
+        "alice",
+      ),
+    ).toEqual([]);
+    expect(ownedUploadUrls([`${blob}/stories/alice/a.png`], "")).toEqual([]);
   });
 });
 
