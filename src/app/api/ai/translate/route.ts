@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { story, storyTranslation } from "@/db/schema";
-import { isAiConfigured, models, parseTranslation, streamTranslation } from "@/lib/ai";
+import { isAiConfigured, models, parseTranslation, streamTranslation, whenTextStarts } from "@/lib/ai";
 import { consumeAiQuota, subjectFor } from "@/lib/ai/quota";
 import { LANGUAGE_CODES } from "@/lib/constants";
 import { sanitizeStoryHtml } from "@/lib/sanitize";
@@ -81,7 +81,15 @@ export async function POST(request: Request) {
       },
     });
 
-    return new Response(textStream.pipeThrough(new TextEncoderStream()), {
+    const stream = await whenTextStarts(textStream);
+    if (!stream) {
+      return NextResponse.json(
+        { error: "Translation isn't available right now. Please try again later." },
+        { status: 503 },
+      );
+    }
+
+    return new Response(stream.pipeThrough(new TextEncoderStream()), {
       headers: {
         "content-type": "text/plain; charset=utf-8",
         "cache-control": "no-store",

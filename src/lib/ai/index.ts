@@ -175,6 +175,7 @@ TITLE: <translated title>
 In the story keep the same structure: paragraphs separated by a blank line, headings start with "## ", quotes with "> ", list items with "- ". No other markdown, no HTML, no notes.`,
     prompt: `Title: ${input.title}\n<story>\n${input.lite.slice(0, 40_000)}\n</story>`,
     maxOutputTokens: 16_000,
+    onError: ({ error }) => console.error("Translation stream failed", error),
     onEnd: async ({ text }) => {
       await input.onDone(text);
     },
@@ -184,6 +185,7 @@ In the story keep the same structure: paragraphs separated by a blank line, head
 }
 
 export { parseTranslation } from "./parse";
+export { whenTextStarts } from "./stream";
 
 /* -------------------------------------------------------------------------- */
 /* Writing polish (streamed markdown-lite)                                     */
@@ -200,6 +202,7 @@ export function streamPolish(input: { title: string; lite: string; language: str
 Return only the edited story using the same light structure: paragraphs separated by a blank line, "## " for headings, "> " for quotes, "- " for list items. No HTML, no commentary.`,
     prompt: `Title: ${input.title}\n<story>\n${input.lite.slice(0, 30_000)}\n</story>`,
     maxOutputTokens: 12_000,
+    onError: ({ error }) => console.error("Polish stream failed", error),
   });
   return result.textStream;
 }

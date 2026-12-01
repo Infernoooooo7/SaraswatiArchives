@@ -86,6 +86,7 @@ export function StoryReader({
           setTranslation({ lang: targetCode, kind: "stream", title: t, body, done: false });
         }
         const { title: t, body } = splitStream(text);
+        if (!body.trim()) throw new Error("Translation failed. Please try again.");
         setTranslation({ lang: targetCode, kind: "stream", title: t, body, done: true });
         setReady((r) => (r.includes(targetCode) ? r : [...r, targetCode]));
       } catch (error) {

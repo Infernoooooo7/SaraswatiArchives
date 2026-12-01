@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { isAiConfigured, streamPolish } from "@/lib/ai";
+import { isAiConfigured, streamPolish, whenTextStarts } from "@/lib/ai";
 import { consumeAiQuota, subjectFor } from "@/lib/ai/quota";
 import { LANGUAGE_CODES } from "@/lib/constants";
 import { sanitizeStoryHtml } from "@/lib/sanitize";
@@ -38,7 +38,15 @@ export async function POST(request: Request) {
   if (!quota.ok) return NextResponse.json({ error: quota.reason }, { status: 429 });
 
   try {
-    const stream = streamPolish({ title: parsed.data.title, lite, language: parsed.data.language });
+    const stream = await whenTextStarts(
+      streamPolish({ title: parsed.data.title, lite, language: parsed.data.language }),
+    );
+    if (!stream) {
+      return NextResponse.json(
+        { error: "The writing helper isn't available right now. Please try again later." },
+        { status: 503 },
+      );
+    }
     return new Response(stream.pipeThrough(new TextEncoderStream()), {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     });

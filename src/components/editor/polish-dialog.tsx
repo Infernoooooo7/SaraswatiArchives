@@ -59,6 +59,7 @@ export function PolishButton({
         acc += value;
         setText(acc);
       }
+      if (!acc.trim()) throw new Error("The writing helper failed. Please try again.");
     } catch (error) {
       if (!controller.signal.aborted) {
         toast.error(error instanceof Error ? error.message : "The writing helper failed.");
