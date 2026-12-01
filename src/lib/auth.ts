@@ -5,6 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 
 import { db, schema } from "@/db";
+import { siteUrl } from "@/lib/site-url";
 
 const adminEmails = (process.env.ADMIN_EMAILS ?? "")
   .split(",")
@@ -30,8 +31,8 @@ export const enabledSocialProviders = Object.keys(socialProviders) as Array<
 >;
 
 /**
- * Hosts allowed to act as the auth base URL. Production and preview
- * deployments on Vercel, plus local development.
+ * Hosts allowed to act as the auth base URL: deployments on Vercel or
+ * Render, plus local development.
  */
 const allowedHosts = [
   "localhost:3000",
@@ -40,6 +41,8 @@ const allowedHosts = [
   ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? [process.env.VERCEL_PROJECT_PRODUCTION_URL]
     : []),
+  // Render sets the service's public hostname.
+  ...(process.env.RENDER_EXTERNAL_HOSTNAME ? [process.env.RENDER_EXTERNAL_HOSTNAME] : []),
   ...(process.env.AUTH_ALLOWED_HOSTS ?? "")
     .split(",")
     .map((h) => h.trim())
@@ -53,9 +56,7 @@ export const auth = betterAuth({
     ? process.env.BETTER_AUTH_URL
     : {
         allowedHosts,
-        fallback: process.env.VERCEL_PROJECT_PRODUCTION_URL
-          ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-          : "http://localhost:3000",
+        fallback: siteUrl(),
       },
   trustedOrigins: allowedHosts.map((h) =>
     h.startsWith("localhost") || h.startsWith("127.") ? `http://${h}` : `https://${h}`,

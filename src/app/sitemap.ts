@@ -1,11 +1,10 @@
 import type { MetadataRoute } from "next";
 
 import { getPublishedSlugs } from "@/db/queries";
+import { siteUrl } from "@/lib/site-url";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000";
+  const base = siteUrl();
   const stories = await getPublishedSlugs(5000);
   return [
     { url: `${base}/`, changeFrequency: "daily", priority: 1 },

@@ -18,6 +18,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Providers } from "@/components/providers";
 import { SITE } from "@/lib/constants";
+import { siteUrl } from "@/lib/site-url";
 
 import "./globals.css";
 
@@ -56,12 +57,8 @@ const fontVariables = [
   .map((f) => f.variable)
   .join(" ");
 
-const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(siteUrl()),
   title: {
     default: `${SITE.name}: India's living heritage, told by its people`,
     template: `%s · ${SITE.name}`,
