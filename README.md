@@ -36,7 +36,7 @@ written from scratch.
 | UI | [Tailwind CSS 4](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) on [Radix](https://www.radix-ui.com), [lucide](https://lucide.dev), [sonner](https://sonner.emilkowal.ski), [next-themes](https://github.com/pacocoursey/next-themes), [@tailwindcss/typography](https://github.com/tailwindlabs/tailwindcss-typography) |
 | Type | [Anek](https://github.com/EkType/Anek) (Ek Type, every Indian script), [Eczar](https://github.com/rosettatype/eczar), Noto Nastaliq Urdu |
 | Auth | [Better Auth](https://www.better-auth.com) (email and password; Google and GitHub when configured) |
-| Database | Postgres via [Drizzle ORM](https://orm.drizzle.team) and [postgres.js](https://github.com/porsager/postgres); full-text search and `pg_trgm` |
+| Database | Postgres via [Drizzle ORM](https://orm.drizzle.team) and [node-postgres](https://node-postgres.com), pooled the way Vercel documents for Fluid Compute; full-text search and `pg_trgm` |
 | Editor | [Tiptap 3](https://tiptap.dev), sanitized with [sanitize-html](https://github.com/apostrophecms/sanitize-html) |
 | Media | [Vercel Blob](https://vercel.com/docs/vercel-blob) client uploads, [wavesurfer.js](https://wavesurfer.xyz), [yet-another-react-lightbox](https://yet-another-react-lightbox.com) |
 | AI | [AI SDK 7](https://ai-sdk.dev) through [Vercel AI Gateway](https://vercel.com/ai-gateway) (Gemini models) |

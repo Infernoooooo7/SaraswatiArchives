@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import postgres from "postgres";
+import pg from "pg";
 
 /**
  * Resets the state the tests create, so the suite can run repeatedly against
@@ -24,14 +24,15 @@ export default async function globalSetup() {
     throw new Error("Refusing to reset a non-local database from the e2e setup.");
   }
 
-  const sql = postgres(url, { max: 1 });
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
   try {
-    await sql`delete from saraswati."user" where email like '%@example.test'`;
-    await sql`update saraswati."user" set role = 'user' where role = 'admin'`;
-    await sql`delete from saraswati.ai_usage`;
-    await sql`delete from saraswati.rate_limit`;
-    await sql`delete from saraswati.story_translation`;
+    await client.query(`delete from saraswati."user" where email like '%@example.test'`);
+    await client.query(`update saraswati."user" set role = 'user' where role = 'admin'`);
+    await client.query("delete from saraswati.ai_usage");
+    await client.query("delete from saraswati.rate_limit");
+    await client.query("delete from saraswati.story_translation");
   } finally {
-    await sql.end();
+    await client.end();
   }
 }

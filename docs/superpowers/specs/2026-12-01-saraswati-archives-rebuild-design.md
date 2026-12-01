@@ -49,7 +49,7 @@ live `.env`. The rebuild replaces it with one deployable full-stack app.
 | Framework | Next.js 16 (App Router, Cache Components, React Compiler) |
 | UI | Tailwind CSS v4, shadcn/ui (Radix), lucide icons, sonner, next-themes |
 | Auth | Better Auth (email/password, optional Google/GitHub), admin plugin for roles |
-| DB | Postgres (Supabase in production, local PG 16 in dev) via Drizzle ORM + postgres.js |
+| DB | Postgres (Supabase in production, local PG 16 in dev) via Drizzle ORM + node-postgres (pg) |
 | Search | Postgres full-text search (`simple` config, weighted) + `pg_trgm` |
 | Media | Vercel Blob client uploads (local-disk fallback in dev) |
 | Editor | Tiptap 3 (HTML, sanitized server-side with sanitize-html) |
