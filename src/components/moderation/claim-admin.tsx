@@ -19,7 +19,9 @@ export function ClaimAdmin({ token, name }: { token: string; name: string }) {
           const res = await claimAdmin(token);
           if (!res.ok) return void toast.error(res.error);
           toast.success("You're now the archive's admin.");
-          // Full navigation so every part of the page picks up the new role.
+          // Full navigation (not router.push) so the header, session cache and
+          // every server component pick up the new role at once.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.assign("/moderation");
         })
       }
